@@ -1,8 +1,8 @@
 name: Supabase keep-alive
 
-# Bezplatný Supabase uspí projekt po týdnu bez aktivity. Tahle úloha ho každý den
-# jednou dotáže (skutečný dotaz do databáze) a když databáze neodpoví, úloha selže
-# a GitHub pošle e-mail s upozorněním. URL i klíč jsou veřejné (jsou i v kódu webu).
+# Bezplatný Supabase uspí projekt po týdnu bez aktivity. Tahle úloha každý den zavolá
+# /api/health, který provede skutečný dotaz do databáze. Když databáze neodpoví,
+# web pošle e-mail správci (MAIL_ADMIN_TO) a úloha selže (GitHub upozorní taky).
 on:
   schedule:
     - cron: "17 6 * * *"
@@ -12,13 +12,8 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Dotaz do databáze
-        env:
-          SUPABASE_URL: "https://plbotwyfkcpfezvogrfu.supabase.co"
-          SUPABASE_KEY: "sb_publishable_vtDFq6ItojYmlOtEiOL4iw_oJ6JaFGA"
+      - name: Dotaz do databáze přes web
         run: |
-          curl --fail --silent --show-error --retry 3 --retry-delay 20 --max-time 30 \
-            -H "apikey: $SUPABASE_KEY" \
-            -H "Authorization: Bearer $SUPABASE_KEY" \
-            "$SUPABASE_URL/rest/v1/club_registrations?select=id&limit=1" \
-            -o /dev/null -w "Supabase odpověděl: HTTP %{http_code}\n"
+          curl --fail --silent --show-error --max-time 60 \
+            "https://leapparkour.cz/api/health" \
+            -o /dev/null -w "Web odpověděl: HTTP %{http_code}\n"
