@@ -15,13 +15,16 @@ body {
   background: #ffffff;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  color: var(--color-navy);
+/* Ve vrstvě base, aby šla barva přebít třídou (např. bílé nadpisy na fotkách). */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--color-navy);
+  }
 }
 
 /* Bez JavaScriptu (crawlery, no-JS) musí být obsah vidět — přebije inline
