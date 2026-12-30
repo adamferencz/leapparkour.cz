@@ -290,7 +290,7 @@
   var lb = $('lb');
   if (lb) {
     var ph = Array.prototype.slice.call(document.querySelectorAll('.ph[data-full]')), lbAt = 0;
-    var lbShow = function (i) { lbAt = (i + ph.length) % ph.length; var b = ph[lbAt]; $('lbImg').src = b.dataset.full; $('lbImg').alt = b.querySelector('img').alt; $('lbCap').textContent = b.querySelector('span').textContent; };
+    var lbShow = function (i) { lbAt = (i + ph.length) % ph.length; var b = ph[lbAt]; $('lbImg').src = b.dataset.full; $('lbImg').alt = b.querySelector('img').alt; };
     ph.forEach(function (b, i) { b.addEventListener('click', function () { lbShow(i); lb.showModal(); }); });
     lb.addEventListener('click', function (e) {
       var a = e.target.dataset.lb; if (a === 'x' || e.target === lb) lb.close(); else if (a) lbShow(lbAt + Number(a));
