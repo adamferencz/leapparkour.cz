@@ -119,7 +119,7 @@
   var tilts = Array.prototype.slice.call(document.querySelectorAll('[data-tilt],[data-scrub]'));
   if (tilts.length && !mq.matches) {
     var tick = false;
-    var upd = function () {
+    var tiltUpd = function () {
       tick = false; var h = innerHeight;
       tilts.forEach(function (el) {
         var r = el.getBoundingClientRect();
@@ -127,8 +127,8 @@
         el.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(3));
       });
     };
-    addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
-    addEventListener('resize', upd); upd();
+    addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(tiltUpd); } }, { passive: true });
+    addEventListener('resize', tiltUpd); tiltUpd();
   }
 
   // Videa hrají jen, když jsou vidět (šetří výkon i data).
@@ -289,13 +289,13 @@
   // Fotky: prohlížeč přes celou obrazovku.
   var lb = $('lb');
   if (lb) {
-    var ph = Array.prototype.slice.call(document.querySelectorAll('.ph[data-full]')), at = 0;
-    var show = function (i) { at = (i + ph.length) % ph.length; var b = ph[at]; $('lbImg').src = b.dataset.full; $('lbImg').alt = b.querySelector('img').alt; $('lbCap').textContent = b.querySelector('img').alt; };
-    ph.forEach(function (b, i) { b.addEventListener('click', function () { show(i); lb.showModal(); }); });
+    var ph = Array.prototype.slice.call(document.querySelectorAll('.ph[data-full]')), lbAt = 0;
+    var lbShow = function (i) { lbAt = (i + ph.length) % ph.length; var b = ph[lbAt]; $('lbImg').src = b.dataset.full; $('lbImg').alt = b.querySelector('img').alt; $('lbCap').textContent = b.querySelector('span').textContent; };
+    ph.forEach(function (b, i) { b.addEventListener('click', function () { lbShow(i); lb.showModal(); }); });
     lb.addEventListener('click', function (e) {
-      var a = e.target.dataset.lb; if (a === 'x' || e.target === lb) lb.close(); else if (a) show(at + Number(a));
+      var a = e.target.dataset.lb; if (a === 'x' || e.target === lb) lb.close(); else if (a) lbShow(lbAt + Number(a));
     });
-    lb.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
+    lb.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') lbShow(lbAt + 1); if (e.key === 'ArrowLeft') lbShow(lbAt - 1); });
   }
 
 
@@ -530,21 +530,6 @@
   });
 
 
-  // Kurz: jen zájem, nic se neprodává.
-  var sh = $('kurz');
-  if (sh) sh.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var x = sh.elements, msg = $('shMsg'), btn = sh.querySelector('button');
-    x.email.value = x.email.value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x.email.value)) { msg.className = 'pr-msg err'; msg.textContent = 'Napiš svůj e-mail.'; x.email.focus(); return; }
-    var demo = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-    btn.disabled = true; msg.className = 'pr-msg'; msg.textContent = 'Odesílám…';
-    (demo ? Promise.resolve({ ok: true }) : fetch('/__forms.html', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(sh)).toString() }))
-      .then(function (r) { if (!r.ok) throw new Error(r.status); sh.reset(); msg.textContent = 'Díky! Až to bude, napíšeme ti.'; })
-      .catch(function () { msg.className = 'pr-msg err'; msg.textContent = 'Nepodařilo se odeslat. Zkus to znovu, nebo napiš na leapparkour@seznam.cz.'; })
-      .then(function () { btn.disabled = false; });
-  });
-
   // Pro školy: věty se rozsvěcují při scrollu a zůstanou svítit.
   var od = $('skOd');
   if (od && !mq.matches) {
@@ -553,6 +538,17 @@
       es.forEach(function (e) { if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.classList.add('lit'); oio.unobserve(e.target); } });
     }, { rootMargin: '0px 0px -38% 0px' });
     od.querySelectorAll('li').forEach(function (l) { oio.observe(l); });
+  }
+
+  if ($('skShare')) $('skShare').href += '&body=' + encodeURIComponent('Film a beseda pro žáky, stojí za přečtení:\n' + location.href.split('#')[0]);
+
+  // Pro školy: řada tváří, šipky na počítači (na telefonu se posouvá prstem).
+  var rada = $('ssRada');
+  if (rada) {
+    var sip = document.querySelectorAll('[data-rada]');
+    var radaS = function () { sip[0].disabled = rada.scrollLeft < 8; sip[1].disabled = rada.scrollLeft > rada.scrollWidth - rada.clientWidth - 8; };
+    sip.forEach(function (b) { b.addEventListener('click', function () { rada.scrollBy({ left: +b.dataset.rada * (rada.children[0].offsetWidth + 14) * 2, behavior: mq.matches ? 'auto' : 'smooth' }); }); });
+    rada.addEventListener('scroll', radaS, { passive: true }); addEventListener('resize', radaS); radaS();
   }
 
   // Pro školy: poptávka projekce (Netlify Forms).
@@ -577,7 +573,7 @@
       var friend = b.dataset.k === 'pritel';
       document.querySelectorAll('.pl-pane').forEach(function (p) { p.hidden = (p.dataset.for === 'pritel') !== friend; });
       var cta = $('plCta');
-      cta.href = friend ? 'mailto:leapparkour@seznam.cz?subject=' + encodeURIComponent('Přítel filmu Vše je možné') : '/vsejemozne/partneri.html#balicky';
+      cta.href = friend ? 'mailto:leapparkour@seznam.cz?subject=' + encodeURIComponent('Přítel filmu Vše je možné') : '/vsejemozne/partneri.html#domluva';
     };
     pls.forEach(function (b) { b.addEventListener('click', function () { choose(b); }); });
     // Na mobilu ukázat vybraný plán uprostřed řady.
@@ -671,10 +667,9 @@
       if (x) { dnR.value = VALS.indexOf(x); upd(); }
     };
     $('dnPlus').addEventListener('click', function () { krok(1); }); $('dnMinus').addEventListener('click', function () { krok(-1); });
-    // Sál se rozsvítí a film běží, jen když je plátno vidět.
+    // Sál se rozsvítí, až když je plátno vidět.
     new IntersectionObserver(function (es) {
-      var on = es[es.length - 1].isIntersecting, bg = $('dnBg'); if (on) $('dnSal').classList.add('run');
-      if (mq.matches) return; if (on) bg.play().catch(function () {}); else bg.pause();
+      if (es[es.length - 1].isIntersecting) $('dnSal').classList.add('run');
     }, { threshold: .15 }).observe($('dnSal'));
 
     // Objednávka: formulář, po odeslání QR platba.
@@ -867,24 +862,22 @@
   }
 
   // Pro partnery: kinosál je jen obraz. Osobní odkaz pro oslovení firem partneri.html#firma=Název%20firmy
-  // (část za # se neposílá na server) dá jméno na plátno, do nadpisu i do formuláře.
+  // (část za # se neposílá na server) dá jméno na plátno a do formuláře.
   var sal = $('paSal');
   if (sal) {
     var firm = '', hm = location.hash.match(/^#firma=(.+)/);
     if (hm) try { firm = decodeURIComponent(hm[1]).trim().slice(0, 28); } catch (err) { firm = ''; }
     if (firm) {
-      $('paOut').textContent = $('paReal').textContent = $('paFirma').value = firm;
+      $('paOut').textContent = $('paFirma').value = firm;
       $('paOut').style.setProperty('--n', Math.max(10, firm.length));
     }
     var salSeen = false;
     new IntersectionObserver(function (es) {
-      var v = es[0].isIntersecting; playIf($('paBg'), v);
+      var v = es[0].isIntersecting;
       if (v && !salSeen) { salSeen = true; sal.classList.add('run'); }
     }, { threshold: .45 }).observe(sal);
     onView($('paMap'), function () { $('paMap').classList.add('on'); }, .4);
-    document.querySelectorAll('.pa-film video').forEach(function (v) { vio.observe(v); });
-    document.querySelectorAll('[data-lv]').forEach(function (b) { b.addEventListener('click', function () { $('paSel').value = b.dataset.lv; }); });
     $('paShare').href = 'mailto:?subject=' + encodeURIComponent('Naše jméno ve filmu?') + '&body=' +
-      encodeURIComponent('Celovečerní dokument z Vysočiny hledá partnery. V létě 2027 má premiéru v kině v Jihlavě a míří k desítkám tisíc diváků po celé republice: kina, školy, sítě i online. Od 5 000 Kč, smlouva a faktura.\n\nPodívejte se, jak bychom vypadali na plátně:\n' + location.href.split('#')[0] + (firm ? '#firma=' + encodeURIComponent(firm) : ''));
+      encodeURIComponent('Dokument Vše je možné z Vysočiny hledá partnery. Premiéru bude mít v kině v Jihlavě a míří k desítkám tisíc diváků po celé republice: kina, školy, sítě i online. Od 5 000 Kč, smlouva a faktura.\n\nPodívejte se, jak bychom vypadali na plátně:\n' + location.href.split('#')[0] + (firm ? '#firma=' + encodeURIComponent(firm) : ''));
   }
 })();

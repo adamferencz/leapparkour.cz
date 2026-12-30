@@ -62,6 +62,7 @@ export const metadata: Metadata = {
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "SportsClub",
+  "@id": "https://leapparkour.cz/#organization",
   "name": "Leap Parkour",
   "alternateName": "LeapParkour z.s.",
   "url": "https://leapparkour.cz",
