@@ -431,17 +431,12 @@ p{margin:0}
 .ph-b{grid-column:span 2;grid-row:span 2}
 .ph-b img{position:absolute;inset:0;height:100%;aspect-ratio:auto}
 @media (max-width:900px){.ph-b{grid-row:auto;aspect-ratio:16/9}}
-.ph span{position:absolute;left:14px;right:14px;bottom:12px;font-weight:700;font-size:14px;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;text-shadow:0 2px 12px rgba(0,0,0,.8)}
 .ph:hover img{transform:scale(1.06)}
-.ph:hover span,.ph:focus-visible span{opacity:1;transform:none}
-.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.55),transparent 45%);opacity:0;transition:opacity .3s}
-.ph:hover::after{opacity:1}
 .lb{max-width:none;max-height:none;width:100vw;height:100vh;margin:0;padding:0;border:0;background:rgba(0,0,0,.94);color:#fff}
 .lb[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;animation:lbIn .3s ease}
 @keyframes lbIn{from{opacity:0}to{opacity:1}}
 .lb::backdrop{background:transparent}
 .lb img{max-width:92vw;max-height:80vh;border-radius:12px;box-shadow:0 40px 120px rgba(0,0,0,.8)}
-.lb p{margin:0;color:var(--mut);font-weight:600}
 .lb button{position:absolute;width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;font-size:22px;cursor:pointer}
 .lb button:hover{background:#fff;color:#000}
 .lb-x{top:20px;right:20px}.lb-p{left:20px;top:50%}.lb-n{right:20px;top:50%}
@@ -1178,7 +1173,8 @@ label.ob-u{cursor:pointer}
 .dn-sal{container-type:inline-size;position:relative;width:min(100vw,1680px);left:50%;transform:translateX(-50%);margin-top:clamp(16px,2vw,28px);overflow:clip}
 .dn-pic img{display:block;width:100%;height:auto;aspect-ratio:2880/1240}
 .dn-scr{container-type:inline-size;position:absolute;left:24%;width:52%;top:0;height:0}
-.dn-scr>div{position:absolute;left:0;right:0;top:5.38cqw;aspect-ratio:2.39;overflow:hidden;background:#000;box-shadow:0 0 14cqw rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 47cqw 0 3cqw}
+/* Šířka i výška napevno: Safari by z aspect-ratio odečetlo padding a plátno by bylo užší. */
+.dn-scr>div{position:absolute;left:0;box-sizing:border-box;width:100cqw;height:41.84cqw;top:5.38cqw;overflow:hidden;background:#000;box-shadow:0 0 14cqw rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 47cqw 0 3cqw}
 .dn-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;opacity:.62}
 /* Skok je vpravo (telefon: nahoře), text vedle něj, ať se nepřekrývají. */
 .dn-scr>div::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(0,0,0,.72) 30%,transparent 62%)}
@@ -1225,14 +1221,14 @@ html,body{overflow-x:clip}
 .dn~.note{text-align:center}
 @media (max-width:900px){
 .dn-sal{width:min(100vw,600px)}
-.dn-pic img{aspect-ratio:1125/1080}
+.dn-pic img{aspect-ratio:1125/973}
 .dn-scr{left:4.5%;width:91%}
-.dn-scr>div{top:3.48cqw;aspect-ratio:1.5;justify-content:flex-end;padding:0 4cqw 4.5cqw}
+.dn-scr>div{top:3.48cqw;height:56.25cqw;justify-content:flex-end;padding:0 4cqw 3.6cqw}
 .dn-scr>div::before{background:linear-gradient(transparent 22%,rgba(0,0,0,.72) 52%)}
-.dn-bg{inset:auto;left:-45cqw;top:-19cqw;width:153cqw;max-width:none;height:86.1cqw}
+.dn-bg{inset:auto;left:-32.5cqw;top:-13.5cqw;width:133cqw;max-width:none;height:74.8cqw}
 .dn-am{gap:5cqw}
-.dn-amt input{font-size:15cqw}.dn-amt span{font-size:6.5cqw}
-.dn-get{font-size:7.2cqw;margin-top:1.5cqw}.dn-more{font-size:max(13px,3.9cqw);margin-top:1.8cqw}
+.dn-amt input{font-size:14cqw}.dn-amt span{font-size:6cqw}
+.dn-get{font-size:6.6cqw;margin-top:1cqw}.dn-more{font-size:max(12.5px,3.6cqw);margin-top:1cqw}
 .dn-rw{grid-template-columns:repeat(4,minmax(0,1fr));gap:42px 7px;width:calc(100% - 24px);margin-top:-7cqw}
 .dn-rw li{min-height:112px;padding:12px 3px 10px}
 .dn-rw li::before{border-radius:20px 20px 10px 10px}
@@ -1409,3 +1405,10 @@ html,body{overflow-x:clip}
 .pa-title b{margin-top:.3cqw;font-family:Archivo,sans-serif;font-stretch:125%;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;line-height:1;font-size:min(2.35cqw,calc(29cqw / var(--n,10)))}
 .pa-title img{position:absolute;left:4cqw;bottom:2.6cqw;width:5.4cqw;margin:0;filter:brightness(0)}
 @media (max-width:640px){.pa-title p{margin-top:3.8cqw;font-size:1.65cqw}.pa-title b{margin-top:.4cqw;font-size:min(3.3cqw,calc(33cqw / var(--n,10)))}.pa-title img{width:8cqw}}
+/* iPhone (Safari i Chrome): rozmazaná fotka by přetekla přes zakulacené rohy karty, proto vlastní vrstva a ořez. */
+.kl{isolation:isolate;-webkit-clip-path:inset(0 round 22px);clip-path:inset(0 round 22px)}
+.kl:focus-visible{outline-offset:-4px}
+@media (max-width:760px){.klice .kl{-webkit-clip-path:inset(0 round 18px);clip-path:inset(0 round 18px)}}
+.kl{border:0}
+.kl::before{content:"";position:absolute;inset:0;z-index:3;border:1px solid var(--line);border-radius:inherit;pointer-events:none;transition:border-color .4s}
+.kl.on::before{border-color:rgba(255,255,255,.55)}
