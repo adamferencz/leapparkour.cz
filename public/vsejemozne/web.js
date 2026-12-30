@@ -7,8 +7,8 @@
   // VIDEA: až budou hotová, dát soubory do složky video/ a sem napsat cestu.
   // TRAILER prázdný = na webu je „Brzy“. PROJEKT = Danovo video o filmu (export z pracovní timeline 22. 12.).
   var TRAILER = '';                      // např. '/vsejemozne/video/trailer.mp4'
-  var PROJEKT = '';
-  var PROJEKT_NAHLED = ''; // lehká verze bez zvuku do okénka
+  var PROJEKT = '/vsejemozne/video/projekt.mp4';
+  var PROJEKT_NAHLED = '/vsejemozne/video/projekt_nahled.mp4'; // lehká verze bez zvuku do okénka
 
   // Kolik lidí čeká na premiéru (skutečně přihlášení, 178 podle Dana 26. 12. 2026). Při nových přihlášených zvýšit.
   var CEKA = 178;
@@ -409,7 +409,7 @@
     var bv = $('bnmV');
     // Dvě videa, obě se zvukem. Prázdné v = „Brzy“.
     var VT = { v: TRAILER, t: 'Trailer', m: TRAILER ? 'Oficiální trailer' : 'Brzy', d: 'Oficiální trailer filmu.' + (TRAILER ? '' : ' Pracujeme na něm.'), img: '/vsejemozne/video/hero_poster.jpg' };
-    var VP = { v: PROJEKT, t: 'Úvodní slovo', m: 'Video o projektu', d: 'Dan za minutu dvacet: proč jsme film natočili a kam s ním chceme.', img: '/vsejemozne/video/hero_poster.jpg' };
+    var VP = { v: PROJEKT, t: 'Úvodní slovo', m: 'Video o projektu', d: 'Dan za minutu dvacet: proč jsme film natočili a kam s ním chceme.', img: '/vsejemozne/video/projekt.jpg' };
     var openB = function (b) {
       $('bnmT').textContent = b.t; $('bnmM').textContent = b.m; $('bnmD').textContent = b.d;
       bnm.classList.toggle('soon', !b.v); bnm.classList.toggle('snd', !!b.v);
@@ -431,13 +431,12 @@
 
     // Okénko vlevo dole: vyjede u sekce Lead by example (#vize), hraje lehkou verzi bez zvuku,
     // klik otevře velký přehrávač s plnou kvalitou a zvukem od začátku.
-    var fv = $('fv'), seen = false;
-    try { seen = sessionStorage.getItem('fvSeen') === '1'; } catch (e) {}
-    if (fv && PROJEKT && !seen) {
+    // Křížek ho schová jen do dalšího načtení stránky (Dan 30. 12.).
+    var fv = $('fv');
+    if (fv && PROJEKT) {
       var fvV = $('fvV'), shown = false;
       var hideF = function () {
         fv.classList.remove('in'); fvV.pause(); removeEventListener('scroll', half);
-        try { sessionStorage.setItem('fvSeen', '1'); } catch (e) {}
         setTimeout(function () { fv.hidden = true; }, 500);
       };
       var half = function () {
