@@ -760,14 +760,23 @@ p{margin:0}
 .ki-c{display:flex;flex-direction:column;align-items:flex-start}
 .ki-f{width:100%;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;background:#1a1a1a;margin-bottom:28px}
 .ki-f img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+/* Malé vymyšlené logo: V v čárkovaném kruhu (místo, které čeká na partnera). */
+.ki-logo{position:relative;container-type:inline-size}
+.ki-logo::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.5),rgba(0,0,0,.1) 70%)}
+.ki-logo p{position:absolute;z-index:1;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--h);line-height:1;text-transform:uppercase;color:#fff;filter:drop-shadow(0 1px 10px rgba(0,0,0,.6))}
+.ki-logo svg{width:clamp(40px,9.5cqw,58px);height:auto;margin-bottom:10px}
+.ki-logo b{font-size:clamp(13px,3cqw,18px);font-weight:800;letter-spacing:.16em;margin-right:-.16em}
+.ki-logo p span{margin-top:6px;font-size:clamp(9px,1.700cqw,10.500px);font-weight:600;letter-spacing:.34em;margin-right:-.34em;color:rgba(255,255,255,.8)}
 .ki-c:hover .ki-f img{transform:scale(1.03)}
 .ki-c h3{margin:0;font-size:clamp(28px,3vw,44px);font-weight:700;line-height:1.05;letter-spacing:-.03em}
 .ki-p{margin:14px 0 0;color:rgba(255,255,255,.78)}
-.ki-c ul{list-style:none;width:100%;margin:26px 0 28px;padding:0;border-bottom:1px solid var(--line)}
-.ki-c li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;padding:14px 0;border-top:1px solid var(--line);line-height:1.4}
-.ki-c li span{color:var(--mut)}
-.ki-c .btn{margin-top:auto}
-@media (max-width:800px){.ki{grid-template-columns:1fr;gap:64px}.ki-c .btn{margin-top:0}}
+.ki-c .btn{margin-top:28px}
+.ki-z{width:100%;margin-top:28px;padding:22px 24px 24px;border:1px solid var(--line);border-radius:18px;background:#141414}
+.ki-z h4{margin:0 0 20px;font-size:15px;font-weight:600;color:#b8b8b8}
+.ki-z ul{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;padding:0}
+.ki-z svg{display:block;width:36px;height:36px;margin-bottom:12px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ki-z b{display:block;font-size:17px;font-weight:700;line-height:1.25}
+@media (max-width:800px){.ki{grid-template-columns:1fr;gap:64px}.ki-z{padding:20px 18px}.ki-z ul{gap:12px}.ki-z b{font-size:15px}}
 .ob{padding:0;border:1px solid rgba(255,255,255,.12);border-radius:24px;background:#141414;color:#fff;color-scheme:dark;overflow:hidden;outline:none;width:min(920px,94vw);max-width:none;max-height:min(780px,94vh);max-height:min(780px,94dvh);box-shadow:0 50px 140px rgba(0,0,0,.9)}
 .ob[open]{display:flex;flex-direction:column;animation:obIn .35s cubic-bezier(.2,.7,.2,1)}
 @keyframes obIn{from{opacity:0;transform:translateY(24px)}}
