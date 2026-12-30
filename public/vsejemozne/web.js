@@ -10,8 +10,13 @@
   var PROJEKT = '';
   var PROJEKT_NAHLED = ''; // lehká verze bez zvuku do okénka
 
+  // Kolik lidí čeká na premiéru (skutečně přihlášení, 178 podle Dana 26. 12. 2026). Při nových přihlášených zvýšit.
+  var CEKA = 178;
+
   // Prodej lístků. Až bude účet spolku: ucet: '123456789/0800' a zapnuto: true.
   var PRODEJ = { zapnuto: false, ucet: '' };
+  // VIP předpremiéra v kině v Jihlavě (Dan 26. 12. 2026). Po prodeji všech míst přepnout volno na false. Počet míst potvrdit podle kina.
+  var VIP = { cena: 1000, mist: 100, volno: true };
 
   // Menu na telefonu.
   var bg = $('burger');
@@ -23,13 +28,58 @@
     nav.querySelectorAll('.tabs a').forEach(function (a) { a.addEventListener('click', function () { nav.classList.remove('open'); bg.setAttribute('aria-expanded', 'false'); }); });
   }
 
-  // Řada záběrů: obsah se zdvojí, aby smyčka navazovala.
+  // Řada záběrů: sama pomalu jede zleva doprava, dá se posouvat prstem, myší, kolečkem i šipkami.
+  // Obsah je třikrát za sebou, aby pás neměl konec. Po posunutí chvíli počká a jede dál.
   document.querySelectorAll('[data-strip]').forEach(function (s) {
-    Array.prototype.slice.call(s.children).forEach(function (c) {
+    var orig = Array.prototype.slice.call(s.children), n = orig.length;
+    for (var r = 0; r < 2; r++) orig.forEach(function (c) {
       var k = c.cloneNode(true); k.setAttribute('aria-hidden', 'true');
       k.querySelectorAll('img').forEach(function (i) { i.alt = ''; });
       s.appendChild(k);
     });
+    s.tabIndex = 0; s.setAttribute('role', 'group'); s.setAttribute('aria-label', 'Fotky ze záběrů filmu, posouvejte do stran');
+    var len = function () { return s.children[n].offsetLeft - s.children[0].offsetLeft; };
+    var pos = 0, last = 0, wait = 0, touch = false, seen = false, drag = null, v = 0;
+    var hold = function (ms) { wait = Math.max(wait, performance.now() + ms); };
+    var put = function (x) { var L = len(); while (x < L * .5) x += L; while (x >= L * 1.5) x -= L; pos = x; s.scrollLeft = x; };
+    put(len());
+    var step = function (t) {
+      if (!seen) return;
+      var dt = Math.min(50, t - last); last = t;
+      if (!drag && !touch) {
+        if (Math.abs(v) > .02) { put(pos - v * dt); v *= Math.pow(.995, dt); hold(1500); }
+        else if (t > wait && !mq.matches) put(pos - dt * .03);
+      }
+      requestAnimationFrame(step);
+    };
+    new IntersectionObserver(function (e) {
+      var on = e[e.length - 1].isIntersecting;
+      if (on && !seen) { seen = true; last = performance.now(); requestAnimationFrame(step); } else if (!on) seen = false;
+    }).observe(s);
+    // Prst a kolečko posouvá prohlížeč sám, tady se jen hlídá poloha.
+    s.addEventListener('scroll', function () {
+      if (Math.abs(s.scrollLeft - pos) > 2) { pos = s.scrollLeft; v = 0; hold(1500); }
+      var L = len(); if (!touch && !drag && (s.scrollLeft < L * .1 || s.scrollLeft > L * 1.9)) put(s.scrollLeft);
+    }, { passive: true });
+    s.addEventListener('touchstart', function () { touch = true; v = 0; }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(function (n) { s.addEventListener(n, function () { touch = false; pos = s.scrollLeft; hold(2500); }, { passive: true }); });
+    s.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch' || e.button) return;
+      drag = { x: e.clientX, t: e.timeStamp }; v = 0; pos = s.scrollLeft; s.setPointerCapture(e.pointerId); s.classList.add('drag');
+    });
+    s.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var d = e.clientX - drag.x, dt = Math.max(1, e.timeStamp - drag.t);
+      v = .7 * (d / dt) + .3 * v; drag = { x: e.clientX, t: e.timeStamp }; put(pos - d);
+    });
+    var end = function (e) { if (!drag) return; if (e.timeStamp - drag.t > 80 || mq.matches) v = 0; v = Math.max(-3, Math.min(3, v)); drag = null; s.classList.remove('drag'); hold(1500); };
+    s.addEventListener('pointerup', end); s.addEventListener('pointercancel', end);
+    s.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    s.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault(); hold(3000); put(s.scrollLeft + (e.key === 'ArrowRight' ? 1 : -1) * (s.children[0].offsetWidth + 10));
+    });
+    addEventListener('resize', function () { put(pos); });
   });
 
   // Video v hlavičce se při omezeném pohybu zastaví.
@@ -80,49 +130,6 @@
     addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
     addEventListener('resize', upd); upd();
   }
-
-  // Titulky: sem patří jen skuteční podporovatelé, kteří se zveřejněním jména souhlasí.
-  var roll = $('roll');
-  if (roll) {
-    var PEOPLE = [];
-    var tryName = $('tryName');
-    var build = function () {
-      var me = (tryName && tryName.value.trim()) || 'Vaše jméno';
-      var part = document.createElement('div'); part.className = 'roll-part';
-      var add = function (tag, txt, cls) { var e = document.createElement(tag); e.textContent = txt; if (cls) e.className = cls; return e; };
-      var logo = document.createElement('img'); logo.src = '/vsejemozne/img/logo_vjm_maly.png'; logo.alt = ''; part.appendChild(logo);
-      part.appendChild(add('h5', 'Film vznikl díky'));
-      part.appendChild(add('p', 'Hlavní partner · volné místo', 'free'));
-      part.appendChild(add('h5', 'Partneři filmu'));
-      ['volné místo', 'volné místo', 'volné místo'].forEach(function (t) { part.appendChild(add('p', t, 'free')); });
-      part.appendChild(add('h5', 'Přátelé filmu'));
-      var g = document.createElement('div'); g.className = 'names';
-      PEOPLE.slice(0, 8).forEach(function (n) { g.appendChild(add('p', n)); });
-      g.appendChild(add('p', me, 'you'));
-      PEOPLE.slice(8).forEach(function (n) { g.appendChild(add('p', n)); });
-      part.appendChild(g);
-      part.appendChild(add('h5', 'Natočili'));
-      part.appendChild(add('p', 'Leap parkour, z. s.'));
-      roll.textContent = '';
-      roll.appendChild(part); roll.appendChild(part.cloneNode(true)).setAttribute('aria-hidden', 'true');
-    };
-    build();
-    var jumped = false, DUR = 38;
-    var showMe = function () {
-      // Posune titulky tak, aby jméno bylo uprostřed plátna, a pak jedou dál.
-      var you = roll.querySelector('.you'), scr = roll.parentNode;
-      var y = you.offsetTop + you.offsetHeight / 2 - scr.clientHeight / 2;
-      var frac = Math.max(0, y) / (roll.offsetHeight / 2);
-      roll.style.animation = 'none'; void roll.offsetWidth;
-      roll.style.animation = ''; roll.style.animationDelay = (-frac * DUR) + 's';
-    };
-    if (tryName) tryName.addEventListener('input', function () {
-      roll.querySelectorAll('.you').forEach(function (e) { e.textContent = tryName.value.trim() || 'Vaše jméno'; });
-      if (!jumped && !mq.matches) { jumped = true; showMe(); }
-    });
-    if (tryName) tryName.addEventListener('blur', function () { jumped = false; });
-  }
-
 
   // Videa hrají jen, když jsou vidět (šetří výkon i data).
   var playIf = function (v, on) { if (on && !mq.matches) { var p = v.play(); if (p) p.catch(function () {}); } else v.pause(); };
@@ -437,6 +444,8 @@
       .then(function (r) {
         if (!r.ok) throw new Error(r.status);
         var city = pf.querySelector('input[name=kraj]:checked').value;
+        try { localStorage.setItem('vjm-ceka', '1'); } catch (e) {}
+        waiting();
         $('tkCity').textContent = city; $('tkSeat').textContent = 1 + Math.floor(Math.random() * 500);
         pf.hidden = true; $('prTicket').hidden = false;
       })
@@ -444,6 +453,21 @@
       .then(function () { btn.disabled = false; });
   });
 
+
+  // Kurz: jen zájem, nic se neprodává.
+  var sh = $('kurz');
+  if (sh) sh.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var x = sh.elements, msg = $('shMsg'), btn = sh.querySelector('button');
+    x.email.value = x.email.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x.email.value)) { msg.className = 'pr-msg err'; msg.textContent = 'Napiš svůj e-mail.'; x.email.focus(); return; }
+    var demo = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    btn.disabled = true; msg.className = 'pr-msg'; msg.textContent = 'Odesílám…';
+    (demo ? Promise.resolve({ ok: true }) : fetch('/__forms.html', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(sh)).toString() }))
+      .then(function (r) { if (!r.ok) throw new Error(r.status); sh.reset(); msg.textContent = demo ? 'Ukázka: nic se neodeslalo.' : 'Díky! Až to bude, napíšeme ti.'; })
+      .catch(function () { msg.className = 'pr-msg err'; msg.textContent = 'Nepodařilo se odeslat. Zkus to znovu, nebo napiš na leapparkour@seznam.cz.'; })
+      .then(function () { btn.disabled = false; });
+  });
 
   // Pro školy: věty se rozsvěcují při scrollu a zůstanou svítit.
   var od = $('skOd');
@@ -492,20 +516,28 @@
   }
 
 
+  // Zlatý štítek: počet čekajících. Kdo se přihlásí na premiéru, vidí číslo o sebe vyšší.
+  var waiting = function () {
+    var w = $('dnWait'), me = false; if (!w) return;
+    try { me = localStorage.getItem('vjm-ceka') === '1'; } catch (e) {}
+    w.querySelector('span').innerHTML = me ? '<b>' + fmt(CEKA + 1) + '</b> lidí čeká na premiéru. I ty.' : 'Dalších <b>' + fmt(CEKA) + '</b> lidí čeká na premiéru';
+  };
+  waiting();
+
   // Lístek na film: posuvník ceny a objednávka.
   var dnR = $('dnRange');
   if (dnR) {
-    var VALS = [200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000], MIN = VALS[0], FIRMA = 10000;
-    var TIERS = [[200, 'Divák'], [300, 'Sběratel'], [500, 'V titulcích']];
-    var CENY = [[200, 'Film online'], [300, 'plakát'], [500, 'jméno v titulcích']];
+    var VALS = [150, 250, 300, 500, 600, 700, 790, 1000, 1500, 2000, 3000, 5000], MIN = VALS[0], FIRMA = 10000;
+    var NAPORAD = 250, VSE = 790, TIERS = [150, 250, 300, 500, 600, 700, VSE].concat(VIP.volno ? VIP.cena : []), TIP = 500; // TIP = zlatá značka „Nejčastější“, podle Dana (26. 12. 2026) z fyzicky prodaných lístků.
+    var CENY = [[300, 'plakát'], [500, 'jméno v titulcích'], [600, 'sešit Pět klíčů'], [700, 'zákulisí'], [VSE, 'online premiéra']].concat(VIP.volno ? [[VIP.cena, 'VIP předpremiéra v kině']] : []);
     var rws = Array.prototype.slice.call(document.querySelectorAll('#dnRw li[data-steps]'));
     rws.forEach(function (li) { li._s = JSON.parse(li.dataset.steps); });
     var ticks = $('dnTicks'), max = VALS.length - 1;
     TIERS.forEach(function (t) {
       var d = document.createElement('span');
-      d.style.setProperty('--x', VALS.indexOf(t[0]) / max);
-      d.innerHTML = '<i></i><small>' + fmt(t[0]) + '</small>';
-      d._v = t[0]; ticks.appendChild(d);
+      d.style.setProperty('--x', VALS.indexOf(t) / max);
+      d.innerHTML = '<i></i>' + (t === TIP ? '<em>Nejčastější</em>' : '');
+      d._v = t; ticks.appendChild(d);
     });
     // Účet: kontrola čísla a převod na IBAN. Bez platného účtu je prodej vypnutý.
     var toIban = function (u) {
@@ -521,7 +553,7 @@
     var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     var iban = toIban(PRODEJ.ucet), demo = local && !(PRODEJ.zapnuto && iban), open$ = demo || (PRODEJ.zapnuto && !!iban);
     if (PRODEJ.zapnuto && !iban) console.error('PRODEJ.ucet ve web.js chybí nebo je špatně, prodej je vypnutý.');
-    var get = function (v) { return CENY.filter(function (c) { return v >= c[0]; }).map(function (c) { return c[1]; }).join(' + '); };
+    var get = function (v) { return [v >= NAPORAD ? 'Film napořád' : 'Film na týden'].concat(CENY.filter(function (c) { return v >= c[0]; }).map(function (c) { return c[1]; })).join(' + '); };
     var amt = $('dnAmt'), cur$ = VALS[Number(dnR.value)];
     var fit = function () { amt.style.width = '0'; amt.style.width = 'calc(' + amt.scrollWidth + 'px + .08em)'; };
     if (document.fonts) document.fonts.ready.then(function () { fit(); });
@@ -536,16 +568,14 @@
       dnR.setAttribute('aria-valuetext', txt + ' Kč');
       dnR.style.setProperty('--f', (dnR.value / max * 100) + '%');
       Array.prototype.forEach.call(ticks.children, function (d) { d.classList.toggle('on', v >= d._v); });
-      var firm = v >= FIRMA, tt = TIERS.filter(function (t) { return v >= t[0]; }).pop(), tier = firm ? 'Partner filmu' : tt ? tt[1] : 'Od ' + MIN + ' Kč';
-      var tEl = $('dnTier'); if (tEl.textContent !== tier) { tEl.textContent = tier; tEl.classList.remove('pop'); void tEl.offsetWidth; tEl.classList.add('pop'); }
+      var firm = v >= FIRMA;
       rws.forEach(function (li) {
-        var s = li._s[0], on = v >= s[0], was = li.classList.contains('on');
+        var s = li._s.filter(function (x) { return v >= x[0]; }).pop() || li._s[0], full = s[0] === VIP.cena && !VIP.volno, on = v >= s[0] && !full, was = li.classList.contains('on');
         li.querySelector('b').textContent = s[1];
-        li.querySelector('em').textContent = on ? '' : 'od ' + fmt(s[0]) + ' Kč';
+        li.querySelector('em').textContent = full ? 'vyprodáno' : 'od ' + fmt(s[0]) + ' Kč';
         if (on !== was) { li.classList.toggle('on', on); if (on) { li.classList.remove('up'); void li.offsetWidth; li.classList.add('up'); } }
       });
-      $('dnPay').hidden = firm; $('dnFirm').hidden = !firm;
-      $('dnGet').textContent = get(Math.max(v, MIN));
+      $('dnNote').textContent = firm ? 'Od 10 000 Kč se domluvíme osobně. Smlouva a faktura.' : v < NAPORAD ? 'Film uvidíš 7 dní. Od ' + NAPORAD + '\u00a0Kč ho máš napořád.' : v >= VIP.cena && VIP.volno ? 'Uvidíš film jako první, s námi v Jihlavě. Jen ' + VIP.mist + ' míst.' : 'Pošleme e-mailem, jakmile film vyjde online.';
       $('dnCta').textContent = firm ? 'Napište nám' : open$ ? 'Koupit · ' + fmt(Math.max(v, MIN)) + ' Kč' : 'Dejte mi vědět, až to spustíte';
     };
     var upd = function () { render(VALS[Number(dnR.value)], false); };
@@ -558,15 +588,26 @@
     amt.addEventListener('blur', function () { if (cur$ < MIN) render(MIN, true); amt.value = fmt(cur$); fit(); });
     amt.addEventListener('keydown', function (e) { if (e.key === 'Enter') amt.blur(); });
     dnR.addEventListener('input', upd); upd();
+    // Klik na položku nastaví posuvník na její cenu.
+    rws.forEach(function (li) { li.addEventListener('click', function () { dnR.value = VALS.indexOf(li._s[0][0]); upd(); }); });
 
     // Objednávka: formulář, po odeslání QR platba.
-    var ob = $('ob'), of = $('obForm'), f = of.elements, wait = false, own = false, val$ = 0;
+    var ob = $('ob'), of = $('obForm'), f = of.elements, wait = false, own = false, val$ = 0, base$ = 0, up$ = null;
+    // Nabídka navíc: nejvýš dvě věci. První je další stupeň podle zvolené částky, druhá lístek pro kamaráda.
+    var DAREK = 200, STUPNE = [
+      { pod: NAPORAD, na: NAPORAD, b: 'Film napořád', s: 'Místo týdne si ho pustíš, kdy budeš chtít.' },
+      { pod: 500, na: 500, b: 'Jméno v titulcích', s: 'Uvidí ho každý, kdo film dokouká.' },
+      { pod: VSE, na: VSE, b: 'Všechno online', s: '' }
+    ].concat(VIP.volno ? { pod: VIP.cena, na: VIP.cena, b: 'VIP předpremiéra v kině', s: 'Uvidíš film jako první, s námi v Jihlavě.' } : []);
+    // Předobjednávky oblečení. Ceny Dan 26. 12. 2026, poštovné je NÁVRH.
+    var ZBOZI = { tricko: ['Tričko', 500], mikina: ['Mikina', 1290] }, POSTA = 100, mod$ = 'film';
     var newVs = function () {
       var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }, r = new Uint16Array(1); crypto.getRandomValues(r);
       return String(d.getFullYear()).slice(-2) + z(d.getMonth() + 1) + z(d.getDate()) + ('000' + r[0] % 10000).slice(-4);
     };
     // Náhled vedle formuláře: jméno v titulcích, u levnějšího lístku název filmu.
     var face = function () {
+      if (mod$ !== 'film') { $('obVs').textContent = 'Předobjednávka'; $('obVn').textContent = ZBOZI[mod$][0]; return; }
       var tit = val$ >= 500;
       $('obVs').textContent = tit ? 'Děkujeme' : 'Lístek na film';
       $('obVn').textContent = tit ? f.titulky.value.trim() || 'Tvoje jméno' : 'Vše je možné';
@@ -578,8 +619,12 @@
     };
     // Kontrola polí česky a hned u pole.
     var RULES = [
-      ['email', 'obEe', function (x) { return !x.value.trim() ? 'Napiš e-mail, pošleme ti na něj film.' : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x.value.trim()) ? 'E-mail nevypadá správně.' : ''; }],
+      ['email', 'obEe', function (x) { return !x.value.trim() ? mod$ === 'film' ? 'Napiš e-mail, pošleme ti na něj film.' : 'Napiš svůj e-mail.' : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x.value.trim()) ? 'E-mail nevypadá správně.' : ''; }],
       ['jmeno', 'obJe', function (x) { return x.value.trim() ? '' : 'Napiš jméno a příjmení.'; }],
+      ['velikost_tricko', 'obVTe', function (x) { return $('obVT').hidden || x.value ? '' : 'Vyber velikost.'; }],
+      ['velikost_mikina', 'obVMe', function (x) { return $('obVM').hidden || x.value ? '' : 'Vyber velikost.'; }],
+      ['vydejna', 'obVye', function (x) { return $('obZas').hidden || x.value.trim() ? '' : 'Napiš výdejní místo.'; }],
+      ['telefon', 'obTee', function (x) { return $('obZas').hidden || x.value.replace(/\D/g, '').length >= 9 ? '' : 'Napiš telefon, Zásilkovna ho potřebuje.'; }],
       ['souhlas', 'obSe', function (x) { return x.checked ? '' : 'Bez souhlasu to nejde.'; }]
     ];
     var check = function (r) {
@@ -607,21 +652,87 @@
     [f.email, f.jmeno].forEach(function (x, i) { x.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); (i ? (val$ >= 500 ? f.titulky : f.souhlas) : f.jmeno).focus(); } }); });
     f.titulky.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); f.titulky.blur(); } });
 
+    // Přepočet ceny a obsahu podle zaškrtnuté nabídky navíc.
+    var total = function () {
+      var shop = mod$ !== 'film', what = [], sum = 0;
+      val$ = shop ? 0 : f.povysit.checked ? up$.na : base$;
+      var vip = VIP.volno && val$ >= VIP.cena, post = shop && f.doruceni.value === 'zasilkovna', short, tit = val$ >= 500;
+      if (!shop) { what.push(get(val$)); sum = val$; }
+      if (f.darek.checked) { what.push('lístek pro kamaráda'); sum += DAREK; }
+      ['tricko', 'mikina'].forEach(function (k) {
+        var on = mod$ === k || f[k].checked, box = $(k === 'tricko' ? 'obVT' : 'obVM');
+        box.hidden = !on; if (!on) f['velikost_' + k].value = '';
+        if (on) { what.push(shop && !what.length ? ZBOZI[k][0] : ZBOZI[k][0].toLowerCase()); sum += ZBOZI[k][1]; }
+      });
+      if (post) { what.push('Zásilkovna'); sum += POSTA; }
+      $('obDor').hidden = !shop; $('obZas').hidden = !post; $('obVel').hidden = $('obVT').hidden && $('obVM').hidden;
+      if (!post) f.vydejna.value = f.telefon.value = '';
+      f.castka.value = sum; f.obsah.value = what.join(' + ');
+      if (vip) what[0] = 'VIP předpremiéra + všechno online'; else if (val$ >= VSE) what[0] = 'Všechno online';
+      $('obGet').textContent = what.join(' + ').replace(' v ', ' v\u00a0'); $('obSum').textContent = fmt(sum) + ' Kč';
+      $('obInfo').textContent = shop ? 'Vyrobíme po uzavření předobjednávek, nejpozději do 31. 12. 2027. Do 14 dnů od převzetí můžeš zboží vrátit.'
+        : vip ? 'Datum předpremiéry pošleme aspoň 30 dní předem. Když se ti nebude hodit, vrátíme peníze.'
+        : 'Film pošleme, jakmile vyjde online, nejpozději 31. 12. 2027. Do 14 dnů můžeš nákup zrušit.';
+      $('obTit').hidden = !tit;
+      if (!tit) { f.titulky.value = ''; own = false; }
+      else if (!f.titulky.value) { f.titulky.value = f.jmeno.value.slice(0, 40); own = false; }
+      f.jmeno.enterKeyHint = tit ? 'next' : 'done';
+      face();
+    };
+    [f.povysit, f.darek, f.tricko, f.mikina].concat(Array.prototype.slice.call(of.querySelectorAll('[name=doruceni]'))).forEach(function (x) { x.addEventListener('change', total); });
+    // Po přidání trička nebo mikiny rovnou ukázat výběr velikosti.
+    [[f.tricko, 'obVT'], [f.mikina, 'obVM']].forEach(function (p) { p[0].addEventListener('change', function () { if (p[0].checked) $(p[1]).scrollIntoView({ block: 'center', behavior: mq.matches ? 'auto' : 'smooth' }); }); });
+    // Nová objednávka: nic navíc není zaškrtnuté, doručení je zdarma.
+    var reset = function () {
+      wait = false; f.vs.value = newVs();
+      f.povysit.checked = f.darek.checked = f.tricko.checked = f.mikina.checked = false; f.doruceni.value = 'osobne';
+      RULES.forEach(function (r) { $(r[1]).textContent = ''; f[r[0]].removeAttribute('aria-invalid'); });
+    };
+    var show = function () {
+      var shop = mod$ !== 'film';
+      if (shop) $('obU1').hidden = true;
+      $('obU2').hidden = shop;
+      // Tričko: k lístku na předpremiéru místo dalšího stupně, nebo k mikině. Mikina jen k tričku.
+      $('obU3').hidden = !(mod$ === 'mikina' || !shop && VIP.volno && base$ >= VIP.cena); $('obU4').hidden = mod$ !== 'tricko';
+      $('obU3').querySelector('small').textContent = shop ? 'Přijde spolu s mikinou.' : 'Dostaneš ho na předpremiéře.';
+      ['tricko', 'mikina'].forEach(function (k, i) { $('obU' + (3 + i)).querySelector('em').textContent = '+' + fmt(ZBOZI[k][1]) + ' Kč'; });
+      $('obPost').textContent = '+' + fmt(POSTA) + ' Kč';
+      $('obH').textContent = shop ? 'Tvoje předobjednávka' : 'Kam ti film pošleme?';
+      // Velikost objednané věci nahoře, u věci navíc až pod nabídkou.
+      if (shop) of.insertBefore($('obVel'), $('obUp')); else of.insertBefore($('obVel'), $('obDor'));
+      total();
+      $('obDemo').hidden = !demo; $('obMsg').textContent = ''; stepTo(false);
+      ob.showModal(); $('obM').scrollTop = 0;
+    };
+
     $('dnCta').addEventListener('click', function () {
       if (cur$ >= FIRMA) { location.href = 'mailto:leapparkour@seznam.cz?subject=' + encodeURIComponent('Partnerství s filmem Vše je možné: ' + fmt(cur$) + ' Kč'); return; }
       if (!open$) { $('premiera').scrollIntoView({ behavior: mq.matches ? 'auto' : 'smooth' }); return; }
       var v = Math.max(cur$, MIN);
       // Odeslaná a zatím nezavřená objednávka na stejnou částku: znovu ukázat platbu.
-      if (wait && v === val$) { ob.showModal(); return; }
-      wait = false; val$ = v;
-      f.castka.value = v; f.obsah.value = get(v); f.vs.value = newVs();
-      $('obGet').textContent = get(v).replace(' v ', ' v\u00a0'); $('obSum').textContent = fmt(v) + ' Kč';
-      var tit = v >= 500, tn = $('tryName') && $('tryName').value.trim(); $('obTit').hidden = !tit;
-      if (!tit) { f.titulky.value = ''; own = false; }
-      else if (!f.titulky.value) { f.titulky.value = tn || f.jmeno.value.slice(0, 40); own = !!tn; }
-      f.jmeno.enterKeyHint = tit ? 'next' : 'done';
-      $('obDemo').hidden = !demo; $('obMsg').textContent = ''; face(); stepTo(false);
-      ob.showModal(); $('obM').scrollTop = 0;
+      if (wait && mod$ === 'film' && v === base$) { ob.showModal(); return; }
+      mod$ = 'film'; base$ = v; reset();
+      up$ = STUPNE.filter(function (s) { return v < s.pod; })[0] || null;
+      $('obU1').hidden = !up$;
+      if (up$) {
+        // U vyšších stupňů vypsat přesně to, co k vybranému lístku přibude.
+        var plus = CENY.filter(function (c) { return c[0] > v && c[0] <= up$.na; }).map(function (c) { return c[1]; });
+        var list = plus.length > 1 ? plus.slice(0, -1).join(', ') + ' a ' + plus[plus.length - 1] : plus[0] || '';
+        $('obU1').querySelector('b').textContent = up$.na === 500 && plus.length > 1 ? 'Plakát a jméno v titulcích' : up$.na === VSE && plus.length === 1 ? 'Online premiéra' : up$.b;
+        $('obU1').querySelector('small').textContent = up$.s || (plus.length === 1 ? 'Pustíme si film společně a živě odpovíme na otázky.' : 'Přidáš ' + list.replace(/premiéra$/, 'premiéru') + '.');
+        $('obU1').querySelector('em').textContent = '+' + fmt(up$.na - v) + ' Kč';
+      }
+      $('obU2').querySelector('em').textContent = '+' + fmt(DAREK) + ' Kč';
+      show();
+    });
+    // Tlačítka Předobjednat u trička a mikiny.
+    document.querySelectorAll('[data-zbozi]').forEach(function (b) {
+      if (!open$) b.textContent = 'Dejte mi vědět';
+      b.addEventListener('click', function () {
+        if (!open$) { $('premiera').scrollIntoView({ behavior: mq.matches ? 'auto' : 'smooth' }); return; }
+        if (wait && mod$ === b.dataset.zbozi) { ob.showModal(); return; }
+        mod$ = b.dataset.zbozi; base$ = 0; up$ = null; reset(); show();
+      });
     });
     $('obX').addEventListener('click', function () { ob.close(); });
     ob.addEventListener('mousedown', function (e) { ob._bg = e.target === ob; });
@@ -639,7 +750,7 @@
         if (!r.ok) throw new Error(r.status);
         var vs = f.vs.value, v = f.castka.value;
         $('opA').textContent = fmt(Number(v)) + ' Kč'; $('opA').dataset.v = v; $('opU').textContent = demo ? 'doplníme' : PRODEJ.ucet; $('opV').textContent = vs; $('opE').textContent = f.email.value;
-        $('obQr').innerHTML = window.qrSvg(demo ? 'UKAZKA - NEPLATIT' : 'SPD*1.0*ACC:' + iban + '*AM:' + v + '.00*CC:CZK*X-VS:' + vs + '*MSG:LISTEK VSE JE MOZNE');
+        $('obQr').innerHTML = window.qrSvg(demo ? 'UKAZKA - NEPLATIT' : 'SPD*1.0*ACC:' + iban + '*AM:' + v + '.00*CC:CZK*X-VS:' + vs + '*MSG:VSE JE MOZNE');
         wait = true; stepTo(true); $('obPayH').focus({ preventScroll: true }); f.souhlas.checked = false;
       }).catch(function () { msg.className = 'pr-msg err'; msg.textContent = 'Objednávka se neodeslala. Zkus to znovu, nebo napiš na leapparkour@seznam.cz.'; })
         .then(function () { btn.disabled = false; btn.textContent = lab; });
