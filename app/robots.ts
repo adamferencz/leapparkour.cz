@@ -7,6 +7,9 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/admin/", "/admin/*", "/_next/", "/static/"],
     },
-    sitemap: "https://leapparkour.cz/sitemap.xml",
+    sitemap: [
+      "https://leapparkour.cz/sitemap.xml",
+      "https://leapparkour.cz/vsejemozne/sitemap.xml",
+    ],
   };
 }
