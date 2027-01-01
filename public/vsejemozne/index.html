@@ -281,7 +281,7 @@
       <div class="dn-head rv">
         <p class="kicker" id="pomoc">Lístek na film</p>
         <h3 class="dn-h">Chceš být první, kdo film uvidí?</h3>
-        <p class="dn-sub">Vyber si sedadlo. Každé další přidá odměnu.</p>
+        <p class="dn-sub">Vyber si sedadlo. Každé další přidá odměnu. Začít můžeš i na 0&nbsp;Kč.</p>
         <p class="dn-wait" id="dnWait"><i aria-hidden="true"></i><span>Dalších <b>178</b> lidí čeká na premiéru</span></p>
       </div>
       <div class="dn-sal" id="dnSal">
@@ -290,13 +290,13 @@
           <img class="dn-bg" src="/vsejemozne/img/leap-parkour-skok-pariz-cernobila-fotka.jpg" alt="Skok mezi budovami v Paříži, černobílá fotka, Leap Parkour, film Vše je možné" loading="lazy">
           <div class="dn-am">
             <button type="button" class="dn-pm" id="dnMinus" aria-label="Ubrat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-            <label class="dn-amt"><input id="dnAmt" type="text" inputmode="numeric" autocomplete="off" value="500" aria-label="Vlastní částka v Kč, nejméně 150"><span>Kč</span></label>
+            <label class="dn-amt"><input id="dnAmt" type="text" inputmode="numeric" autocomplete="off" value="500" aria-label="Vlastní částka v Kč, 0 nebo nejméně 150"><span>Kč</span></label>
             <button type="button" class="dn-pm" id="dnPlus" aria-label="Přidat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
           </div>
           <p class="dn-get" id="dnGet"></p>
           <p class="dn-more" id="dnMore"></p>
         </div></div>
-        <input class="dn-range" type="range" id="dnRange" min="0" max="11" step="1" value="3" aria-label="Cena lístku" aria-valuetext="500 Kč">
+        <input class="dn-range" type="range" id="dnRange" min="0" max="12" step="1" value="4" aria-label="Cena lístku" aria-valuetext="500 Kč">
         <ul class="dn-rw" id="dnRw">
           <li data-steps='[[150,"Film na týden"]]'><i class="dn-hd" aria-hidden="true"></i><span class="dn-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="10" width="36" height="28" rx="3"/><path d="M21 19v10l8-5z"/></svg></span><b></b><em></em></li>
           <li data-steps='[[250,"Film napořád"]]'><i class="dn-hd" aria-hidden="true"></i><span class="dn-ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 24c-4-6-7-9-11-9a9 9 0 0 0 0 18c4 0 7-3 11-9s7-9 11-9a9 9 0 0 1 0 18c-4 0-7-3-11-9z"/></svg></span><b></b><em></em></li>
@@ -473,7 +473,7 @@
         <div class="ob-f"><label for="obE">E-mail</label><input id="obE" type="email" name="email" required inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="obEe"><p class="ob-er" id="obEe"></p><button type="button" class="ob-fix" id="obFix" hidden></button></div>
         <div class="ob-f"><label for="obJ">Jméno a příjmení</label><input id="obJ" type="text" name="jmeno" required maxlength="80" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="next" aria-describedby="obJe"><p class="ob-er" id="obJe"></p></div>
         <div class="ob-f" id="obTit"><label for="obT">Jméno do titulků</label><input id="obT" type="text" name="titulky" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-describedby="obTn"><p class="ob-n" id="obTn">Můžeš ho změnit.</p></div>
-        <div class="ob-f"><label class="ob-c"><input type="checkbox" name="souhlas" value="ano" required aria-describedby="obSe"><span>Souhlasím s <a href="/vsejemozne/podminky.html" target="_blank" rel="noopener">obchodními podmínkami</a></span></label><p class="ob-er" id="obSe"></p></div>
+        <div class="ob-f"><label class="ob-c"><input type="checkbox" name="souhlas" value="ano" required aria-describedby="obSe"><span id="obSo">Souhlasím s <a href="/vsejemozne/podminky.html" target="_blank" rel="noopener">obchodními podmínkami</a></span><span id="obSn" hidden>Souhlasím, že mi budete psát o filmu</span></label><p class="ob-er" id="obSe"></p></div>
         <p class="ob-n"><span id="obInfo"></span> <a href="/vsejemozne/podminky.html#udaje" target="_blank" rel="noopener">Ochrana údajů</a></p>
       </div>
       </div>
@@ -483,6 +483,12 @@
         <button type="submit" class="btn btn-w">Objednat a zaplatit</button>
       </div>
     </form>
+    <!-- Částka 0 Kč: přihlášení k novinkám o filmu, bez platby (Dan 1. 1. 2027). -->
+    <div id="obNov" hidden>
+      <h3 id="obNovH" tabindex="-1">Jsi u toho.</h3>
+      <p class="ob-n ob-nov">Novinky a zákulisí filmu ti budeme posílat na <b id="onE"></b>. A dozvíš se, kdy film vyjde.</p>
+      <div class="ob-go"><button type="button" class="btn btn-w" id="onOk">Hotovo</button></div>
+    </div>
     <div id="obPay" hidden>
       <h3 id="obPayH" tabindex="-1">Už jen zaplatit.</h3>
       <p class="ob-rec" id="opW"></p>
@@ -498,6 +504,8 @@
     </div>
   </div>
 </dialog>
+<!-- Definice formuláře pro přihlášení zdarma; posílá ho okno objednávky (/vsejemozne/web.js). -->
+<form name="novinky-zdarma" method="POST" hidden><input type="hidden" name="form-name" value="novinky-zdarma"><input type="hidden" name="jmeno"><input type="hidden" name="email"><input type="hidden" name="souhlas"><input type="hidden" name="obor"></form>
 <!-- Okénko s videem o projektu: vyjede v půlce stránky. Soubor se nastavuje nahoře ve web.js (PROJEKT). -->
 <aside class="fv" id="fv" aria-label="Video o projektu" hidden>
   <button type="button" class="fv-open" id="fvOpen" aria-label="Přehrát video o projektu se zvukem">
