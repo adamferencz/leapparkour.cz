@@ -8,9 +8,9 @@
   // TRAILER prázdný = na webu je „Brzy“. PROJEKT = druhý, vysvětlující trailer: id videa na YouTube, nebo cesta k .mp4.
   // TRAILER = id videa na YouTube (kanál Leap Parkour), nebo cesta k vlastnímu .mp4. Hraje v kinopřehrávači #trp.
   var TRAILER = '39531S3ALn0';
-  var PROJEKT = '/vsejemozne/video/projekt.mp4';
+  var PROJEKT = '/vsejemozne/video/o_filmu.mp4';
   var pustVideo = null; // pustí video z YouTube v kinopřehrávači #trp (id, název)
-  var PROJEKT_NAHLED = '/vsejemozne/video/projekt_nahled.mp4'; // lehká verze bez zvuku do okénka
+  var PROJEKT_NAHLED = '/vsejemozne/video/o_filmu_nahled.mp4'; // lehká verze bez zvuku do okénka
 
   // Kolik lidí čeká na premiéru (skutečně přihlášení, 178 podle Dana 26. 12. 2026). Při nových přihlášených zvýšit.
   var CEKA = 178;
@@ -410,7 +410,7 @@
   if (bnm) {
     var bv = $('bnmV');
     // Video o projektu se zvukem. Trailer má vlastní přehrávač #trp.
-    var VP = { v: PROJEKT, t: 'Úvodní slovo', m: 'Video o projektu', d: 'Dan za minutu dvacet: proč jsme film natočili a kam s ním chceme.', img: '/vsejemozne/video/projekt.jpg' };
+    var VP = { v: PROJEKT, t: 'Úvodní slovo', m: 'Video o projektu', d: 'Dan za necelé dvě minuty: proč jsme film natočili a kam s ním chceme.', img: '/vsejemozne/video/o_filmu.jpg' };
     var openB = function (b) {
       $('bnmT').textContent = b.t; $('bnmM').textContent = b.m; $('bnmD').textContent = b.d;
       bnm.classList.toggle('soon', !b.v); bnm.classList.toggle('snd', !!b.v);
