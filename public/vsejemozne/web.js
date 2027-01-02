@@ -5,9 +5,11 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // VIDEA: až budou hotová, dát soubory do složky video/ a sem napsat cestu.
-  // TRAILER prázdný = na webu je „Brzy“. PROJEKT = Danovo video o filmu (export z pracovní timeline 22. 12.).
-  var TRAILER = '';                      // např. '/vsejemozne/video/trailer.mp4'
+  // TRAILER prázdný = na webu je „Brzy“. PROJEKT = druhý, vysvětlující trailer: id videa na YouTube, nebo cesta k .mp4.
+  // TRAILER = id videa na YouTube (kanál Leap Parkour), nebo cesta k vlastnímu .mp4. Hraje v kinopřehrávači #trp.
+  var TRAILER = '39531S3ALn0';
   var PROJEKT = '/vsejemozne/video/projekt.mp4';
+  var pustVideo = null; // pustí video z YouTube v kinopřehrávači #trp (id, název)
   var PROJEKT_NAHLED = '/vsejemozne/video/projekt_nahled.mp4'; // lehká verze bez zvuku do okénka
 
   // Kolik lidí čeká na premiéru (skutečně přihlášení, 178 podle Dana 26. 12. 2026). Při nových přihlášených zvýšit.
@@ -403,12 +405,11 @@
     k.addEventListener('click', function () { openKey(k); k.classList.remove('shake'); void k.offsetWidth; k.classList.add('shake'); });
   });
 
-  // Přehrávač: trailer a video o projektu.
+  // Přehrávač: video o projektu.
   var bnm = $('bnm');
   if (bnm) {
     var bv = $('bnmV');
-    // Dvě videa, obě se zvukem. Prázdné v = „Brzy“.
-    var VT = { v: TRAILER, t: 'Trailer', m: TRAILER ? 'Oficiální trailer' : 'Brzy', d: 'Oficiální trailer filmu.' + (TRAILER ? '' : ' Pracujeme na něm.'), img: '/vsejemozne/video/hero_poster.jpg' };
+    // Video o projektu se zvukem. Trailer má vlastní přehrávač #trp.
     var VP = { v: PROJEKT, t: 'Úvodní slovo', m: 'Video o projektu', d: 'Dan za minutu dvacet: proč jsme film natočili a kam s ním chceme.', img: '/vsejemozne/video/projekt.jpg' };
     var openB = function (b) {
       $('bnmT').textContent = b.t; $('bnmM').textContent = b.m; $('bnmD').textContent = b.d;
@@ -425,8 +426,6 @@
       else { bv.removeAttribute('src'); bv.load(); }
       bnm.showModal();
     };
-    var pt = $('playTrailer');
-    if (pt) pt.addEventListener('click', function (e) { e.preventDefault(); openB(VT); });
     $('bnmCta').addEventListener('click', function () { closeB(); });
 
     // Okénko vlevo dole: vyjede u sekce Lead by example (#vize), hraje lehkou verzi bez zvuku,
@@ -445,7 +444,8 @@
         shown = true; removeEventListener('scroll', half);
         fvV.src = PROJEKT_NAHLED || PROJEKT; fv.hidden = false;
         // Plnou verzi začne načítat dopředu, aby po kliknutí hned hrála.
-        if (bv.src !== new URL(PROJEKT, location.href).href) { bv.preload = 'auto'; bv.src = PROJEKT; bv.load(); } void fv.offsetWidth; fv.classList.add('in');
+        if (PROJEKT.indexOf('.') > 0 && bv.src !== new URL(PROJEKT, location.href).href) { bv.preload = 'auto'; bv.src = PROJEKT; bv.load(); }
+        void fv.offsetWidth; fv.classList.add('in');
         if (!mq.matches) { var p = fvV.play(); if (p) p.catch(function () {}); }
       };
       addEventListener('scroll', half, { passive: true }); half();
@@ -457,13 +457,70 @@
       });
       [$('dn'), document.querySelector('.ki'), $('fund'), $('tl'), $('prForm'), document.querySelector('.foot-bar')].forEach(function (el) { if (el) avoid.observe(el); });
       $('fvX').addEventListener('click', hideF);
-      $('fvOpen').addEventListener('click', function () { hideF(); openB(VP); });
+      $('fvOpen').addEventListener('click', function () { hideF(); if (PROJEKT.indexOf('.') < 0 && pustVideo) pustVideo(PROJEKT, 'Vše je možné: o čem je film'); else openB(VP); });
     }
     var closeB = function () { bv.pause(); bnm.close(); };
     $('bnmX').addEventListener('click', closeB);
     bnm.addEventListener('click', function (e) { if (e.target === bnm) closeB(); });
     bnm.addEventListener('close', function () { bv.pause(); });
   }
+
+  // Trailer: kinopřehrávač přes celou obrazovku. Spouští ho vše s data-trailer.
+  (function () {
+    var d = $('trp'); if (!d || !TRAILER) return;
+    var v = $('trpV'), end = $('trpE'), hero = $('hv');
+    // YouTube se načte až po kliknutí, do té doby se z něj nic nestahuje.
+    var yt = TRAILER.indexOf('.') < 0, box = $('trpY'), yp = null, ted = '', posl = null;
+    var ytPlay = function (id, nazev) {
+      var jine = ted !== id; ted = id; posl = [id, nazev];
+      if (!d.open) d.showModal();
+      if (hero) hero.pause();
+      if (yp && yp.seekTo) { if (jine) yp.loadVideoById(id); else { yp.seekTo(0, true); yp.playVideo(); } yp.getIframe().title = nazev; return; }
+      if (box.firstChild) { if (!jine) return; box.textContent = ''; }
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&enablejsapi=1&playsinline=1&rel=0&hl=cs&iv_load_policy=3&color=white&origin=' + encodeURIComponent(location.origin);
+      f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.title = nazev; f.referrerPolicy = 'strict-origin-when-cross-origin';
+      box.appendChild(f);
+      // Trailer má vlastní titulky v obraze, automatické od YouTube se vypnou pokaždé, když naskočí.
+      var noCc = function () { if (!yp || !yp.setOption || (yp.getOptions() || []).indexOf('captions') < 0) return; yp.setOption('captions', 'track', {}); yp.unloadModule('captions'); };
+      var ready = function () {
+        new YT.Player(f, { events: {
+          onReady: function (e) { yp = e.target; if (!d.open) yp.pauseVideo(); },
+          onStateChange: function (e) { if (e.data === 0) { if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); end.hidden = false; } else if (e.data === 1) { end.hidden = true; noCc(); } },
+          onApiChange: function () { noCc(); }
+        } });
+      };
+      if (window.YT && YT.Player) ready();
+      else { window.onYouTubeIframeAPIReady = ready; var sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc); }
+    };
+    if (yt) { v.hidden = true; box.hidden = false; }
+    var play = function () {
+      end.hidden = true;
+      if (yt) { ytPlay(TRAILER, 'Oficiální trailer filmu Vše je možné'); return; }
+      if (!v.getAttribute('src')) v.src = TRAILER;
+      // Na počítači hraje v okně, na iPhonu se sám otevře přes celý displej.
+      v.playsInline = !touch; v.muted = false; v.currentTime = 0;
+      if (!d.open) d.showModal();
+      if (hero) hero.pause();
+      var p = v.play(); if (p) p.catch(function () {});
+      if (touch && v.requestFullscreen) v.requestFullscreen().then(function () { return screen.orientation.lock('landscape'); }).catch(function () {});
+    };
+    var stop = function () { v.pause(); if (yt) { if (yp) yp.pauseVideo(); else box.textContent = ''; } if (hero && !mq.matches) { var p = hero.play(); if (p) p.catch(function () {}); } };
+    var close = function () { d.close(); stop(); };
+    document.querySelectorAll('[data-trailer]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); play(); }); });
+    v.addEventListener('ended', function () {
+      if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+      if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen();
+      end.hidden = false;
+    });
+    v.addEventListener('play', function () { end.hidden = true; });
+    $('trpR').addEventListener('click', function () { if (posl) { end.hidden = true; ytPlay(posl[0], posl[1]); } else play(); });
+    pustVideo = function (id, nazev) { end.hidden = true; v.hidden = true; box.hidden = false; ytPlay(id, nazev); };
+    $('trpC').addEventListener('click', close);
+    $('trpX').addEventListener('click', close);
+    d.addEventListener('click', function (e) { if (e.target === d) close(); });
+    d.addEventListener('close', function () { if (!d.open) stop(); });
+  })();
 
   // Premiéra: odpočet, formulář.
   var pc = $('prCount');
